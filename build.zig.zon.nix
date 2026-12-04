@@ -4,10 +4,7 @@
   fetchgit,
   fetchurl,
   fetchzip,
-  runCommandLocal,
-  # nixpkgs has no Zig 0.17 yet, so until it does this has to be passed in:
-  # `zig_0_17 = zig-overlay.packages.${system}."master-2026-10-01"`, which is
-  # the 0.17.0 release, for instance.
+  runCommand,
   zig_0_17,
   zstd,
   name ? "zig-packages",
@@ -42,23 +39,27 @@ let
 
   # Every package, by the hash Zig knows it by, as Nix fetches it.
   packages = {
-    "gobject_codegen-0.3.2-B33qzcdpBwAM-U3jz-pxF1C7GTSIriS6EsAlyW_lXW7z" = fetchZigGit {
+    "gobject_codegen-0.3.2-B33qzWF4BwB0nL5ekqEdTj59j5cxjL_wncG2Zo8zMUS_" = fetchZigGit {
       name = "gobject_codegen";
       url = "https://github.com/jcollie/zig-gobject";
-      rev = "e322a4e6cc369267f9b429e9da68eb63a632aea3";
-      hash = "sha256-CO6hg1UHib7G+e4yXEH0VxFY7XjGhm+dkHbAyukgmBM=";
+      rev = "ee36f3beb6de519598aa62ec0be296ec735999a5";
+      hash = "sha256-7GkYv2asAKRuGcaAxWRzE5jvKglmVjHQ+HC1yySdtNY=";
     };
-    "xml-0.2.0-ZTbP35N4AgCLKY1YU0TFz0pRvLiGWnEWAoO6Ugjk-RRE" = fetchZigGit {
+    "xml-0.2.2-ZTbP35N4AgAN3HBgWmBp_LAQ0MIPKW17GAGMwx4DHGYK" = fetchZigGit {
       name = "xml";
-      url = "https://github.com/jcollie/zig-xml";
-      rev = "69c941025fa1f10b8a111f39b2fe6e7bae292772";
-      hash = "sha256-o6YGqNB8/yyH8xTJrsFj4XS6TXFvlz9Sgt4nv4CbRuo=";
+      url = "https://github.com/ianprime0509/zig-xml";
+      rev = "4beab29d68ab308af4bd12a4fc4187c24fdad0d6";
+      hash = "sha256-YjlgRWlf4kMPYIGkYsPYaDzDbcqdflv5sASkjtm4i8k=";
     };
   };
 
-  # The packages whose own manifest declares a dependency by `.path`, which
-  # Zig 0.16.0 cannot build through `zig build --system`. Listed here too so
-  # that every version's expression offers the same things; see the README.
+  # The packages whose own manifest declares a dependency by `.path`. Zig
+  # 0.17.0 cannot build these through `zig build --system`: it roots the system
+  # package directory at its absolute store path, so a `.path` dependency
+  # inside one of these resolves to an absolute path, which it refuses with
+  # "expected path relative to build root; found absolute path". A package
+  # that wants `--system` copies each of these into its build root and passes
+  # `--fork=` with a relative path; see the README.
   pathDependencyPackages = [
   ];
 in
@@ -73,7 +74,13 @@ in
 # what the directory walk calls a file, so symlinked headers are skipped
 # without a word. Building them all in one derivation gives real files from
 # the start, without a second copy of everything.
-runCommandLocal name
+#
+# `runCommand` and not `runCommandLocal`: the result is worth taking from a
+# binary cache. Building it locally means first fetching a whole Zig, and
+# under 0.17 compiling its fetch build runner too, which is minutes on a small
+# CI machine; `runCommandLocal` forbids substituting it, so every job that
+# wants the packages builds them again even when a cache already holds them.
+runCommand name
   {
     nativeBuildInputs = [ zig_0_17 ];
     passthru = { inherit pathDependencyPackages; };
@@ -114,9 +121,11 @@ runCommandLocal name
     export -f unpack
 
     # Several at a time: `zig fetch` spends most of a package on one core.
+    # `-r` because otherwise xargs runs `unpack` once, with no arguments, when
+    # there are no packages at all, and the build fails.
     cores="''${NIX_BUILD_CORES:-0}"
     if [ "$cores" -le 0 ]; then cores="$(nproc)"; fi
-    xargs -P "$cores" -n 2 bash -c 'unpack "$@"' unpack <<'EOF'
+    xargs -r -P "$cores" -n 2 bash -c 'unpack "$@"' unpack <<'EOF'
     ${lib.concatStrings (lib.mapAttrsToList (hash: src: "${hash} ${src}\n") packages)}
     EOF
   ''
