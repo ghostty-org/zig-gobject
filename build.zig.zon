@@ -6,8 +6,8 @@
 
     .dependencies = .{
         .gobject_codegen = .{
-            .url = "git+https://github.com/jcollie/zig-gobject#ee36f3beb6de519598aa62ec0be296ec735999a5",
-            .hash = "gobject_codegen-0.3.2-B33qzWF4BwB0nL5ekqEdTj59j5cxjL_wncG2Zo8zMUS_",
+            .url = "git+https://github.com/jcollie/zig-gobject#0db66713c288544208b66ea1e669904d7c1c4514",
+            .hash = "gobject_codegen-0.3.3-B33qzdUKBwCe8X2i0CpGz2U6AJui-YNrii1hLgiCaVBr",
         },
     },
 

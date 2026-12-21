@@ -39,11 +39,11 @@ let
 
   # Every package, by the hash Zig knows it by, as Nix fetches it.
   packages = {
-    "gobject_codegen-0.3.2-B33qzWF4BwB0nL5ekqEdTj59j5cxjL_wncG2Zo8zMUS_" = fetchZigGit {
+    "gobject_codegen-0.3.3-B33qzdUKBwCe8X2i0CpGz2U6AJui-YNrii1hLgiCaVBr" = fetchZigGit {
       name = "gobject_codegen";
       url = "https://github.com/jcollie/zig-gobject";
-      rev = "ee36f3beb6de519598aa62ec0be296ec735999a5";
-      hash = "sha256-7GkYv2asAKRuGcaAxWRzE5jvKglmVjHQ+HC1yySdtNY=";
+      rev = "0db66713c288544208b66ea1e669904d7c1c4514";
+      hash = "sha256-JB023ilJT4BRndZYoOlwHj8rxcUdvzLMeOKRE+eazi8=";
     };
     "xml-0.2.2-ZTbP35N4AgAN3HBgWmBp_LAQ0MIPKW17GAGMwx4DHGYK" = fetchZigGit {
       name = "xml";
